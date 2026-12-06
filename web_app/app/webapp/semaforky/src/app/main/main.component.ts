@@ -171,6 +171,7 @@ export class MainComponent {
       SemaforkyState.FIRE,
       SemaforkyState.WARNING,
       SemaforkyState.SET_STOPPED,
+      SemaforkyState.SET_CANCELED,
     ].includes(stateName);
     this.bouncedArrowPending = this.machine.isBouncedArrowPending();
     this.cancelSetEnabled = [

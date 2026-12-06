@@ -114,7 +114,8 @@ export class SemaforkyMachine {
   }
 
   public toggleBouncedArrow() {
-    if (this.currentState?.name == SemaforkyState.SET_STOPPED) {
+    if ([SemaforkyState.SET_STOPPED, SemaforkyState.SET_CANCELED]
+      .includes(this.currentState?.name as SemaforkyState)) {
       if (this.waitingForBouncedArrow) {
         return;
       }
@@ -514,6 +515,7 @@ export class SemaforkyMachine {
       })(SemaforkyState.SET_CANCELED, [
         SemaforkyState.ROUND_STOPPED,
         SemaforkyState.SET_STARTED,
+        SemaforkyState.BOUNCED_ARROW_STARTED,
       ])
     );
     this.addState(
