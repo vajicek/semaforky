@@ -395,23 +395,27 @@ export class Scheduler {
 
     this.cancelSetEvents();
 
+    let warningOffset = Math.max(0, setTime - settings.warningTime);
+
     this.addEvent(
       new SemaphoreEvent(
         now,
         SemaforkyState.READY,
         this.semaforkyMachineEventBus
       ));
-    this.addEvent(
-      new SemaphoreEvent(
-        new Date(now.getTime() + settings.preparationTime * 1000),
-        SemaforkyState.FIRE,
-        this.semaforkyMachineEventBus
-      ));
+    if (warningOffset > 0) {
+      this.addEvent(
+        new SemaphoreEvent(
+          new Date(now.getTime() + settings.preparationTime * 1000),
+          SemaforkyState.FIRE,
+          this.semaforkyMachineEventBus
+        ));
+    }
     this.addEvent(
       new SemaphoreEvent(
         new Date(
           now.getTime() +
-          (setTime + settings.preparationTime - settings.warningTime) * 1000
+          (settings.preparationTime + warningOffset) * 1000
         ),
         SemaforkyState.WARNING,
         this.semaforkyMachineEventBus
