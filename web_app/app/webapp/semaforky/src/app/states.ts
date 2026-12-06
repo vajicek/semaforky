@@ -55,6 +55,7 @@ export class SemaforkyMachine {
   private bouncedArrowActive: boolean = false;
   private pendingBouncedArrow: boolean = false;
   private waitingForBouncedArrow: boolean = false;
+  private bouncedArrowStandalone: boolean = false;
 
   constructor(
     private settings: Settings,
@@ -113,6 +114,15 @@ export class SemaforkyMachine {
   }
 
   public toggleBouncedArrow() {
+    if (this.currentState?.name == SemaforkyState.SET_STOPPED) {
+      if (this.waitingForBouncedArrow) {
+        return;
+      }
+      this.bouncedArrowStandalone = true;
+      this.waitForBouncedArrow();
+      this.storeState();
+      return;
+    }
     if (![SemaforkyState.READY, SemaforkyState.FIRE, SemaforkyState.WARNING]
       .includes(this.currentState?.name as SemaforkyState)) {
       return;
@@ -134,6 +144,12 @@ export class SemaforkyMachine {
       return;
     }
     this.waitingForBouncedArrow = false;
+    if (this.bouncedArrowStandalone) {
+      this.bouncedArrowStandalone = false;
+      this.updateGui();
+      this.storeState();
+      return;
+    }
     this.advanceLineOrSet();
     this.updateGui();
     this.updateStateAfterLineEnd();
@@ -187,6 +203,9 @@ export class SemaforkyMachine {
     this.waitingForBouncedArrow =
       this.settings.getCookieValue("waitingForBouncedArrow", this.waitingForBouncedArrow.toString()) ===
       "true";
+    this.bouncedArrowStandalone =
+      this.settings.getCookieValue("bouncedArrowStandalone", this.bouncedArrowStandalone.toString()) ===
+      "true";
   }
 
   protected storeState() {
@@ -201,6 +220,7 @@ export class SemaforkyMachine {
     this.settings.setCookieValue("bouncedArrowActive", this.bouncedArrowActive.toString());
     this.settings.setCookieValue("pendingBouncedArrow", this.pendingBouncedArrow.toString());
     this.settings.setCookieValue("waitingForBouncedArrow", this.waitingForBouncedArrow.toString());
+    this.settings.setCookieValue("bouncedArrowStandalone", this.bouncedArrowStandalone.toString());
   }
 
   protected addState(state: State) {
@@ -301,6 +321,7 @@ export class SemaforkyMachine {
           self.bouncedArrowActive = false;
           self.pendingBouncedArrow = false;
           self.waitingForBouncedArrow = false;
+          self.bouncedArrowStandalone = false;
           self.scheduler.startRound();
           self.updateGui();
           self.currentSet = 1;
@@ -330,6 +351,8 @@ export class SemaforkyMachine {
     this.addState(
       new (class extends State {
         run(previous: State) {
+          self.waitingForBouncedArrow = false;
+          self.bouncedArrowStandalone = false;
           self.updateGui();
           self.restClientController.playSiren(2);
           self.restClientController.updateSemaphores(
@@ -415,6 +438,11 @@ export class SemaforkyMachine {
         handleLineEnd() {
           if (self.bouncedArrowActive) {
             self.bouncedArrowActive = false;
+            if (self.bouncedArrowStandalone) {
+              self.bouncedArrowStandalone = false;
+              this.showStopped();
+              return;
+            }
             if (self.pendingBouncedArrow) {
               self.waitForBouncedArrow();
             } else {
@@ -429,6 +457,18 @@ export class SemaforkyMachine {
             self.updateGui();
             self.updateStateAfterLineEnd();
           }
+        }
+
+        showStopped() {
+          self.restClientController.updateSemaphores(SemaphoreLight.RED);
+          self.mainComponentEventBus.updateSetClocks.emit(0);
+          self.restClientController.updateClocks(0);
+          self.restClientController.countdown(self.countdown, false);
+          self.updateGui();
+          window.setTimeout(() => {
+            self.restClientController.updateLines(self.getCurrentLineOrder());
+            self.mainComponentEventBus.updateGui.emit();
+          }, 2000);
         }
 
       })(SemaforkyState.SET_STOPPED, [
@@ -456,6 +496,7 @@ export class SemaforkyMachine {
           self.bouncedArrowActive = false;
           self.pendingBouncedArrow = false;
           self.waitingForBouncedArrow = false;
+          self.bouncedArrowStandalone = false;
           self.scheduler.cancelSet();
           self.updateGui();
           self.restClientController.updateSemaphores(
@@ -480,6 +521,7 @@ export class SemaforkyMachine {
         run(previous: State) {
           self.pendingBouncedArrow = false;
           self.waitingForBouncedArrow = false;
+          self.bouncedArrowStandalone = false;
           self.scheduler.endRound();
           this.updateRoundSetAndLine();
           self.updateGui();
