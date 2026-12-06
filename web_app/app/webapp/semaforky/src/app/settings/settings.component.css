@@ -20,6 +20,20 @@
 	margin: 0.1em 1em;
 }
 
+.upload-button {
+	display: inline-block;
+	cursor: pointer;
+	box-sizing: border-box;
+	font-family: inherit;
+	font-size: 0.8em;
+	width: calc(100% - 2em);
+	margin: 0.1em 1em;
+	padding: 0.3em 0.8em;
+	border: 1px solid;
+	border-radius: 3px;
+	text-align: center;
+}
+
 /* ACTIONS */
 
 .actions {

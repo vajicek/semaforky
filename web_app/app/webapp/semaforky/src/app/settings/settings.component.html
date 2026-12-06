@@ -60,7 +60,10 @@
 		</div>
 		<div class="left">{{ 'Image' | translate }}</div>
 		<div class="right">
-			<input type="file" accept="image/*" (change)="onImageSelected($event)">
+			<input #imageInput type="file" accept="image/*" (change)="onImageSelected($event)" hidden>
+			<button type="button" class="upload-button" (click)="imageInput.click()" clickable>
+				{{ 'Upload...' | translate }}
+			</button>
 		</div>
 	</div>
 	<div>
