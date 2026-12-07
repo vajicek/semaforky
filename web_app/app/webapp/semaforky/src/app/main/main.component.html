@@ -1,7 +1,7 @@
 <div #contentElement>
 	<div class="menu">
 		<button type="button" [disabled]="!scanEnabled" (click)="onScan()" clickable>
-			{{ 'Scan' | translate }}
+			{{ 'Scan' | translate }}<ng-container *ngIf="!scanEnabled">{{ ' ' }}{{ scanProgress }}%</ng-container>
 		</button>
 		<button type="button" [disabled]="!settingsEnabled" (click)="onSettings()" clickable>
 			{{ 'Settings' | translate }}

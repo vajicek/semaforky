@@ -42,6 +42,7 @@ export class RestClientController {
   audio: any = null;
   semaphoreLight: SemaphoreLight = SemaphoreLight.NONE;
   scanProcess: Map<string, Subscription> = new Map();
+  scanTotal: number = 0;
 
   constructor(
     private http: HttpClient,
@@ -68,6 +69,10 @@ export class RestClientController {
   protected updateProgress() {
     var isScanning = this.isScanning();
     this.eventBus.scanEnabled.emit(!isScanning);
+    var percent = this.scanTotal > 0
+      ? Math.round((this.scanTotal - this.scanProcess.size) * 100 / this.scanTotal)
+      : 0;
+    this.eventBus.scanProgress.emit(percent);
     if (!isScanning) {
       this.settings.storeState();
     }
@@ -110,17 +115,17 @@ export class RestClientController {
 
   public scan() {
     this.settings.clientsByCapability.clear();
+    this.scanProcess.forEach(subscription => subscription.unsubscribe());
+    this.scanProcess.clear();
     var network = this.settings.network;
     var lastIndex = network.lastIndexOf(".");
     var networkPrefix = network.substring(0, lastIndex + 1);
+    this.scanTotal = 254;
     for (var i = 1; i < 255; i++) {
       var address = networkPrefix + i;
-      if (this.scanProcess.has(address)) {
-        this.scanProcess.get(address)?.unsubscribe();
-      }
       this.queryCapabilities(address);
+      this.updateProgress();
     }
-    this.updateProgress();
   }
 
   public isScanning(): boolean {

@@ -33,6 +33,7 @@ export class MainComponentEventBus {
   public updateSetClocks: MessageEvent<number> = new MessageEvent();
   public updateRoundClocks: MessageEvent<Date> = new MessageEvent();
   public scanEnabled: MessageEvent<boolean> = new MessageEvent();
+  public scanProgress: MessageEvent<number> = new MessageEvent();
   public pausedState: MessageEvent<State> = new MessageEvent();
   public bouncedArrowPrompt: MessageEvent<void> = new MessageEvent();
   // outbound
@@ -77,6 +78,7 @@ export class MainComponent {
   resumeEnabled: boolean = false;
 
   scanEnabled: boolean = false;
+  scanProgress: number = 0;
   settingsEnabled: boolean = false;
   manualControlEnabled: boolean = false;
 
@@ -120,6 +122,12 @@ export class MainComponent {
           this.scheduler.restartTimeEvents();
         }
         this.scanEnabled = scanEnabled;
+      });
+    eventBus.scanProgress
+      .event$
+      .subscribe(scanProgress => {
+        this.scanProgress = scanProgress;
+        this.changeDetectionRef.markForCheck();
       });
     eventBus.pausedState
       .event$
